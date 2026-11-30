@@ -50,9 +50,10 @@ function AuthGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     initData();
-    hydrate();
-    // Standing entries have no cron on a phone, so opening the app catches up on them.
-    catchUpRecurring();
+    // Standing entries have no cron on a phone, so opening the app catches up on them —
+    // after the pull, so a rule paused, edited or deleted on another device (and an
+    // occurrence deleted there) isn't overwritten by this device's stale copy.
+    hydrate().finally(catchUpRecurring);
   }, [initData, hydrate]);
 
   // Auto-pull when app returns to foreground (covers both native & web focus).
@@ -63,8 +64,8 @@ function AuthGate({ children }: { children: ReactNode }) {
       if (appState.current.match(/inactive|background/) && nextState === 'active') {
         // A month may have ended — and standing entries come due — while the app sat in the background.
         useDataStore.getState().closeMonths();
-        catchUpRecurring();
-        useSyncStore.getState().pull();
+        // Pull first so the catch-up sees other devices' changes to rules and occurrences.
+        useSyncStore.getState().pull().finally(catchUpRecurring);
       }
       appState.current = nextState;
     });

@@ -44,7 +44,8 @@ export const useSessionStore = create<SessionState>((set) => {
       const token = await getAccessToken();
       if (token) {
         set({ status: 'authenticated' });
-        useSyncStore.getState().pull();
+        // Awaited so the caller can act on the freshest rows (recurring catch-up does).
+        await useSyncStore.getState().pull();
       } else {
         set({ status: 'unauthenticated' });
       }
